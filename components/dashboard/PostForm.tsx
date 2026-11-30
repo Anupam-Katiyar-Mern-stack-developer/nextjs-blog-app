@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Image as ImageIcon, Loader2, Send, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Send, Save } from "lucide-react";
 import type { PostActionState } from "@/actions/post.actions";
+import { ImageUpload } from "@/components/dashboard/ImageUpload";
 
 interface OptionItem {
     id: string;
@@ -75,53 +76,33 @@ export function PostForm({
                 />
             </div>
 
-            {/* Category & Cover Image Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="space-y-2">
-                    <label
-                        htmlFor="categoryId"
-                        className="block text-sm font-medium text-slate-700"
-                    >
-                        Category
-                    </label>
-                    <select
-                        id="categoryId"
-                        name="categoryId"
-                        required
-                        defaultValue={initialData?.categoryId ?? ""}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition"
-                    >
-                        <option value="" disabled>
-                            Select a category
-                        </option>
-                        {categories.map((cat) => (
-                            <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+            {/* Cover Image File Selector (Supabase Upload) */}
+            <ImageUpload initialUrl={initialData?.coverImage} />
 
-                <div className="space-y-2">
-                    <label
-                        htmlFor="coverImage"
-                        className="block text-sm font-medium text-slate-700"
-                    >
-                        Cover Image URL{" "}
-                        <span className="text-slate-400 font-normal">(Optional)</span>
-                    </label>
-                    <div className="relative">
-                        <ImageIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                            id="coverImage"
-                            name="coverImage"
-                            type="url"
-                            defaultValue={initialData?.coverImage}
-                            placeholder="https://images.unsplash.com/..."
-                            className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition"
-                        />
-                    </div>
-                </div>
+            {/* Category */} 
+            <div className="space-y-2">
+                <label
+                    htmlFor="categoryId"
+                    className="block text-sm font-medium text-slate-700"
+                >
+                    Category
+                </label>
+                <select
+                    id="categoryId"
+                    name="categoryId"
+                    required
+                    defaultValue={initialData?.categoryId ?? ""}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition"
+                >
+                    <option value="" disabled>
+                        Select a category
+                    </option>
+                    {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                        </option>
+                    ))}
+                </select>
             </div>
 
             {/* Tags Multi-Select Pills */}
