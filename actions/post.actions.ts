@@ -81,3 +81,89 @@ export async function createPost(
     revalidatePath("/dashboard");
     redirect("/dashboard");
 }
+
+export async function updatePost(
+    postId: string,
+    prevState: PostActionState,
+    formData: FormData
+): Promise<PostActionState> {
+    const session = await auth();
+    if (!session?.user?.id) {
+        return { error: "You must be logged in to update a post." };
+    }
+
+    // Ownership check
+    const existingPost = await db.post.findUnique({
+        where: { id: postId },
+        select: { authorId: true, slug: true },
+    });
+
+    if (!existingPost || existingPost.authorId !== session.user.id) {
+        return { error: "You are not authorized to edit this post." };
+    }
+
+    const rawData = {
+        title: formData.get("title"),
+        content: formData.get("content"),
+        categoryId: formData.get("categoryId"),
+        coverImage: formData.get("coverImage") || "",
+        published: formData.get("published") === "on",
+        tagIds: formData.getAll("tagIds").map(String),
+    };
+
+    const parsed = postSchema.safeParse(rawData);
+    if (!parsed.success) {
+        return { error: parsed.error.issues[0].message };
+    }
+
+    const { title, content, categoryId, coverImage, published, tagIds } =
+        parsed.data;
+
+    await db.post.update({
+        where: { id: postId },
+        data: {
+            title,
+            content,
+            categoryId,
+            coverImage: coverImage || null,
+            published,
+            // Purane tags hata kar naye selected tags attach karo
+            tags: {
+                deleteMany: {},
+                create: tagIds.map((tagId) => ({ tagId })),
+            },
+        },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/dashboard");
+    revalidatePath(`/blog/${existingPost.slug}`);
+    redirect("/dashboard");
+}
+
+export async function deletePost(postId: string) {
+    const session = await auth();
+    if (!session?.user?.id) {
+        throw new Error("Unauthorized");
+    }
+
+    // Ownership check
+    const existingPost = await db.post.findUnique({
+        where: { id: postId },
+        select: { authorId: true, slug: true },
+    });
+
+    if (!existingPost || existingPost.authorId !== session.user.id) {
+        throw new Error("Forbidden");
+    }
+
+    // Schema mein onDelete: Cascade hai, toh comments, likes aur tags khud delete honge
+    await db.post.delete({
+        where: { id: postId },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/dashboard");
+    revalidatePath(`/blog/${existingPost.slug}`);
+    redirect("/dashboard");
+}
